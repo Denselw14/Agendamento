@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Agendamento Profissional | Vagas por Horário</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Cabeçalho */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #1e2b3c, #0f2c3a);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: #2c3e50;
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+
+        /* Layout principal em grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 1.8rem;
+        }
+
+        /* Cards estilizados */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            padding: 1.5rem;
+            transition: transform 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+            border-left: 5px solid #0f766e;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Seleção de data */
+        .date-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 1.8rem;
+            align-items: center;
+        }
+
+        .date-input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #0f3b3a;
+            display: block;
+            margin-bottom: 0.3rem;
+            font-size: 0.85rem;
+        }
+
+        input, select, button {
+            padding: 0.7rem 1rem;
+            border-radius: 1.2rem;
+            border: 1px solid #cbd5e1;
+            background: white;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0f766e;
+            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+        }
+
+        .btn {
+            background: #0f766e;
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .btn:hover {
+            background: #0d5c56;
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #1e293b;
+        }
+
+        /* Grade de horários */
+        .times-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .time-slot {
+            background: #f8fafc;
+            border-radius: 1.2rem;
+            padding: 0.7rem 0.3rem;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+            position: relative;
+        }
+
+        .time-slot:hover {
+            background: #e6f7f5;
+            border-color: #0f766e;
+            transform: translateY(-2px);
+        }
+
+        .time-slot.disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .time-slot.selected {
+            background: #0f766e;
+            color: white;
+            border-color: #0f766e;
+            box-shadow: 0 4px 8px rgba(15,118,110,0.3);
+        }
+
+        .slot-vagas {
+            font-size: 0.7rem;
+            font-weight: normal;
+            display: block;
+            margin-top: 4px;
+            color: #2d6a4f;
+        }
+
+        .time-slot.selected .slot-vagas {
+            color: #d1fae5;
+        }
+
+        .time-slot.disabled .slot-vagas {
+            color: #94a3b8;
+        }
+
+        /* Formulário de agendamento */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .info-cliente {
+            background: #f1f5f9;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            margin: 1rem 0;
+        }
+
+        /* Lista de agendamentos */
+        .appointments-list {
+            max-height: 450px;
+            overflow-y: auto;
+        }
+
+        .appointment-item {
+            background: #f9fafb;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            margin-bottom: 0.8rem;
+            border-left: 4px solid #0f766e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .appointment-info {
+            flex: 1;
+        }
+
+        .appointment-info strong {
+            display: block;
+            color: #0f172a;
+        }
+
+        .appointment-info small {
+            color: #475569;
+            font-size: 0.75rem;
+        }
+
+        .cancel-btn {
+            background: #e11d48;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            width: auto;
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: #6c757d;
+            padding: 2rem;
+            font-style: italic;
+        }
+
+        /* Responsivo */
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+            body {
+                padding: 1rem;
+            }
+        }
+
+        .badge {
+            background: #e2e8f0;
+            border-radius: 30px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .vagas-restantes {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #2c7a4d;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #4b5563;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📅 Agenda Pro • Controle de Vagas</h1>
+        <p>Selecione o dia, escolha um horário disponível e agende seu cliente</p>
+    </div>
+
+    <div class="dashboard">
+        <!-- COLUNA ESQUERDA: AGENDAMENTO + HORÁRIOS -->
+        <div class="card">
+            <h2>📆 1. Data & Horário</h2>
+            <div class="date-selector">
+                <div class="date-input">
+                    <label>📅 Data do agendamento</label>
+                    <input type="date" id="datePicker" />
+                </div>
+                <div style="flex:0.2; min-width:70px;">
+                    <label style="visibility: hidden;">.</label>
+                    <button id="refreshDateBtn" class="btn" style="background:#2c3e50;">↻</button>
+                </div>
+            </div>
+
+            <div id="horariosContainer">
+                <div style="display: flex; justify-content: space-between;">
+                    <label>⏰ Horários disponíveis (vagas/dia)</label>
+                    <span class="badge">Clique no horário para selecionar</span>
+                </div>
+                <div id="timesList" class="times-grid">
+                    <!-- horários serão injetados via js -->
+                    <div class="time-slot disabled">Carregando...</div>
+                </div>
+                <div id="selectedSlotInfo" style="margin-top: 1rem; font-size: 0.85rem; background:#eef2ff; padding: 0.5rem; border-radius: 1rem; text-align: center;"></div>
+            </div>
+
+            <h2 style="margin-top: 1.8rem;">✍️ 2. Dados do Cliente</h2>
+            <div class="form-group">
+                <label>Nome completo *</label>
+                <input type="text" id="clientName" placeholder="Ex: Laiane Souza" />
+            </div>
+            <div class="form-group">
+                <label>Telefone / WhatsApp *</label>
+                <input type="tel" id="clientPhone" placeholder="(11) 99999-9999" />
+            </div>
+            <div class="form-group">
+                <label>Observações (opcional)</label>
+                <input type="text" id="clientObs" placeholder="Preferências, etc." />
+            </div>
+
+            <button id="scheduleBtn" class="btn" style="background:#0f766e; width:100%; font-size:1.1rem; padding: 0.8rem;">✅ Confirmar Agendamento</button>
+            <div id="scheduleMessage" style="margin-top: 0.8rem; font-size:0.85rem; text-align:center;"></div>
+        </div>
+
+        <!-- COLUNA DIREITA: AGENDAMENTOS REALIZADOS -->
+        <div class="card">
+            <h2>📋 Agendamentos Confirmados</h2>
+            <div id="appointmentsList" class="appointments-list">
+                <div class="empty-msg">Nenhum agendamento para esta data. Selecione um dia acima.</div>
+            </div>
+            <div style="margin-top: 1rem;">
+                <button id="clearAllBtn" class="btn-secondary btn" style="background:#b91c1c;">🗑️ Limpar todos os dados</button>
+            </div>
+        </div>
+    </div>
+    <footer>
+        🕒 Sistema de vagas dinâmicas • Cada horário tem limite de 5 vagas • Os agendamentos ficam salvos no seu navegador.
+    </footer>
+</div>
+
+<script>
+    // ---------- CONFIGURAÇÃO INICIAL ----------
+    // Horários comerciais (intervalo de 1 hora)
+    const TIME_SLOTS = [
+        "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"
+    ];
+    const MAX_VAGAS_POR_HORARIO = 5;  // capacidade máxima por horário
+
+    // Chave para armazenamento local
+    const STORAGE_KEY = "agendamento_pro_vagas";
+
+    // Estrutura global: { "2025-03-20": { "09:00": [ {nome, telefone, obs, id} ] } }
+    let agendaData = {};
+
+    // Estado atual da UI
+    let selectedDate = "";
+    let selectedTime = null;
+    let currentTimesStatus = {}; // guarda vagas restantes e lista de agendamentos do dia selecionado
+
+    // Elementos DOM
+    const datePicker = document.getElementById("datePicker");
+    const refreshBtn = document.getElementById("refreshDateBtn");
+    const timesListDiv = document.getElementById("timesList");
+    const selectedSlotInfo = document.getElementById("selectedSlotInfo");
+    const clientNameInput = document.getElementById("clientName");
+    const clientPhoneInput = document.getElementById("clientPhone");
+    const clientObsInput = document.getElementById("clientObs");
+    const scheduleBtn = document.getElementById("scheduleBtn");
+    const scheduleMessage = document.getElementById("scheduleMessage");
+    const appointmentsListDiv = document.getElementById("appointmentsList");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    // ---------- FUNÇÕES AUXILIARES ----------
+    function formatDateToBR(dateStr) {
+        if (!dateStr) return "";
+        const [year, month, day] = dateStr.split("-");
+        return `${day}/${month}/${year}`;
+    }
+
+    // Carregar dados do localStorage
+    function loadData() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            agendaData = JSON.parse(stored);
+        } else {
+            agendaData = {};
+            // Dados de exemplo para demonstração: 2 dias com alguns agendamentos para mostrar funcionamento
+            const today = new Date();
+            const demoDate1 = new Date();
+            demoDate1.setDate(today.getDate() + 1);
+            const demoDate2 = new Date();
+            demoDate2.setDate(today.getDate() + 2);
+            const date1 = demoDate1.toISOString().split('T')[0];
+            const date2 = demoDate2.toISOString().split('T')[0];
+            
+            if (!agendaData[date1]) agendaData[date1] = {};
+            if (!agendaData[date2]) agendaData[date2] = {};
+            
+            // Exemplo: agendamento fictício para teste visual
+            agendaData[date1]["14:00"] = [{
+                id: "demo1",
+                nome: "Cliente Exemplo",
+                telefone: "(11) 91234-5678",
+                obs: "Demonstração",
+                criadoEm: new Date().toISOString()
+            }];
+            agendaData[date2]["10:00"] = [{
+                id: "demo2",
+                nome: "Laiane (Exemplo)",
+                telefone: "(21) 98888-7777",
+                obs: "Consulta teste",
+                criadoEm: new Date().toISOString()
+            }];
+            saveData();
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(agendaData));
+    }
+
+    // Obter ou criar a estrutura para uma data específica
+    function ensureDateInAgenda(date) {
+        if (!agendaData[date]) {
+            agendaData[date] = {};
+        }
+    }
+
+    // Calcular vagas restantes para um horário específico numa data
+    function getRemainingSlots(date, timeSlot) {
+        ensureDateInAgenda(date);
+        const appointments = agendaData[date][timeSlot] || [];
+        const used = appointments.length;
+        return Math.max(0, MAX_VAGAS_POR_HORARIO - used);
+    }
+
+    // Retorna dados completos de todos os horários para exibição (status, vagas, se está cheio)
+    function getTimeSlotsStatusForDate(date) {
+        const status = {};
+        for (let slot of TIME_SLOTS) {
+            const remaining = getRemainingSlots(date, slot);
+            status[slot] = {
+                remaining: remaining,
+                isAvailable: remaining > 0,
+                total: MAX_VAGAS_POR_HORARIO,
+            };
+        }
+        return status;
+    }
+
+    // Renderizar grade de horários com base na data selecionada
+    function renderTimeSlots() {
+        if (!selectedDate) {
+            timesListDiv.innerHTML = `<div class="time-slot disabled">Selecione uma data primeiro</div>`;
+            selectedSlotInfo.innerText = "";
+            return;
+        }
+        const statusMap = getTimeSlotsStatusForDate(selectedDate);
+        currentTimesStatus = statusMap;
+        
+        let html = "";
+        for (let slot of TIME_SLOTS) {
+            const vagas = statusMap[slot].remaining;
+            const available = statusMap[slot].isAvailable;
+            const isSelected = (selectedTime === slot);
+            let classes = "time-slot";
+            if (!available) classes += " disabled";
+            if (isSelected && available) classes += " selected";
+            
+            html += `
+                <div class="${classes}" data-time="${slot}" ${!available ? 'data-disabled="true"' : ''}>
+                    <strong>${slot}</strong>
+                    <span class="slot-vagas">${vagas} / ${MAX_VAGAS_POR_HORARIO} vaga${vagas !== 1 ? 's' : ''}</span>
+                </div>
+            `;
+        }
+        timesListDiv.innerHTML = html;
+        
+        // Adicionar evento de clique para cada slot (delegação ou individual)
+        document.querySelectorAll('.time-slot[data-time]').forEach(el => {
+            const time = el.getAttribute('data-time');
+            const isDisabled = el.classList.contains('disabled');
+            el.addEventListener('click', () => {
+                if (isDisabled) {
+                    showMessage("⛔ Este horário está lotado! Escolha outro.", "error");
+                    return;
+                }
+                // Selecionar horário
+                if (selectedTime === time) {
+                    selectedTime = null;
+                } else {
+                    selectedTime = time;
+                }
+                renderTimeSlots(); // re-renderiza para destacar
+                updateSelectedSlotInfo();
+            });
+        });
+        updateSelectedSlotInfo();
+    }
+    
+    function updateSelectedSlotInfo() {
+        if (selectedTime && selectedDate) {
+            const remaining = getRemainingSlots(selectedDate, selectedTime);
+            selectedSlotInfo.innerHTML = `✅ Horário selecionado: <strong>${selectedTime}</strong> — ${remaining} vaga(s) disponível(is)`;
+        } else if (selectedDate) {
+            selectedSlotInfo.innerHTML = `🕒 Clique em um horário disponível para agendar.`;
+        } else {
+            selectedSlotInfo.innerHTML = ``;
+        }
+    }
+
+    // Renderizar lista de agendamentos da data atual (selecionada)
+    function renderAppointmentsByDate() {
+        if (!selectedDate) {
+            appointmentsListDiv.innerHTML = `<div class="empty-msg">Selecione uma data para visualizar os agendamentos.</div>`;
+            return;
+        }
+        const appointmentsForDate = [];
+        // percorrer todos os horários da data
+        for (let slot of TIME_SLOTS) {
+            const list = agendaData[selectedDate]?.[slot] || [];
+            for (let app of list) {
+                appointmentsForDate.push({
+                    ...app,
+                    horario: slot
+                });
+            }
+        }
+        if (appointmentsForDate.length === 0) {
+            appointmentsListDiv.innerHTML = `<div class="empty-msg">📭 Nenhum agendamento para <strong>${formatDateToBR(selectedDate)}</strong>. <br> Agende agora!</div>`;
+            return;
+        }
+        // ordenar por horário
+        appointmentsForDate.sort((a,b) => a.horario.localeCompare(b.horario));
+        let html = "";
+        for (let app of appointmentsForDate) {
+            html += `
+                <div class="appointment-item" data-id="${app.id}" data-horario="${app.horario}">
+                    <div class="appointment-info">
+                        <strong>👤 ${escapeHtml(app.nome)}</strong>
+                        <small>📞 ${escapeHtml(app.telefone)} • 🕒 ${app.horario}</small>
+                        ${app.obs ? `<small>📝 Obs: ${escapeHtml(app.obs)}</small>` : ''}
+                    </div>
+                    <button class="btn cancel-btn" data-id="${app.id}" data-horario="${app.horario}">Cancelar</button>
+                </div>
+            `;
+        }
+        appointmentsListDiv.innerHTML = html;
+        
+        // adicionar eventos de cancelamento
+        document.querySelectorAll('.cancel-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                const horario = btn.getAttribute('data-horario');
+                cancelAppointment(selectedDate, horario, id);
+            });
+        });
+    }
+
+    // Cancelar agendamento
+    function cancelAppointment(date, timeSlot, appointmentId) {
+        if (!agendaData[date] || !agendaData[date][timeSlot]) return;
+        const list = agendaData[date][timeSlot];
+        const index = list.findIndex(app => app.id === appointmentId);
+        if (index !== -1) {
+            list.splice(index, 1);
+            // Se o array ficar vazio, podemos manter a chave vazia para estrutura consistente
+            if (list.length === 0) {
+                delete agendaData[date][timeSlot];
+                // se o dia ficar completamente vazio, opcionalmente mantemos objeto vazio
+                if (Object.keys(agendaData[date]).length === 0) {
+                    delete agendaData[date];
+                }
+            }
+            saveData();
+            // Atualizar interfaces
+            if (selectedDate === date) {
+                renderTimeSlots();
+                renderAppointmentsByDate();
+                // limpar seleção se o horário cancelado for o mesmo que estava selecionado
+                if (selectedTime === timeSlot) {
+                    selectedTime = null;
+                    updateSelectedSlotInfo();
+                }
+            }
+            showMessage("❌ Agendamento cancelado com sucesso!", "success");
+        }
+    }
+
+    // Agendar novo cliente
+    function scheduleAppointment() {
+        if (!selectedDate) {
+            showMessage("⚠️ Selecione uma data antes de agendar.", "error");
+            return;
+        }
+        if (!selectedTime) {
+            showMessage("⚠️ Escolha um horário disponível na grade acima.", "error");
+            return;
+        }
+        const nome = clientNameInput.value.trim();
+        const telefone = clientPhoneInput.value.trim();
+        if (!nome || !telefone) {
+            showMessage("❌ Preencha Nome e Telefone para continuar.", "error");
+            return;
+        }
+        // verificar se ainda há vaga (checagem dupla)
+        const remaining = getRemainingSlots(selectedDate, selectedTime);
+        if (remaining <= 0) {
+            showMessage("❌ Infelizmente as vagas desse horário esgotaram. Atualize a página ou escolha outro.", "error");
+            renderTimeSlots(); // força re-render
+            return;
+        }
+
+        // criar agendamento
+        const newId = Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+        const appointment = {
+            id: newId,
+            nome: nome,
+            telefone: telefone,
+            obs: clientObsInput.value.trim() || "",
+            criadoEm: new Date().toISOString()
+        };
+        
+        ensureDateInAgenda(selectedDate);
+        if (!agendaData[selectedDate][selectedTime]) {
+            agendaData[selectedDate][selectedTime] = [];
+        }
+        agendaData[selectedDate][selectedTime].push(appointment);
+        saveData();
+        
+        // limpar formulário (opcional)
+        clientNameInput.value = "";
+        clientPhoneInput.value = "";
+        clientObsInput.value = "";
+        // manter data e horário selecionado? Desmarcar horário para evitar reenvio acidental
+        selectedTime = null;
+        // Atualizar toda interface
+        renderTimeSlots();
+        renderAppointmentsByDate();
+        updateSelectedSlotInfo();
+        showMessage(`✅ Agendado com sucesso! ${nome} - ${selectedTime}`, "success");
+    }
+
+    // Função para mostrar mensagens temporárias
+    let timeoutMsg;
+    function showMessage(msg, type = "info") {
+        const msgDiv = scheduleMessage;
+        msgDiv.innerHTML = msg;
+        msgDiv.style.color = type === "error" ? "#b91c1c" : "#15803d";
+        msgDiv.style.fontWeight = "500";
+        if (timeoutMsg) clearTimeout(timeoutMsg);
+        timeoutMsg = setTimeout(() => {
+            msgDiv.innerHTML = "";
+        }, 4000);
+    }
+
+    // Limpar todos os dados (reset completo)
+    function resetAllData() {
+        if (confirm("⚠️ ATENÇÃO: Isso apagará TODOS os agendamentos de todas as datas. Deseja continuar?")) {
+            agendaData = {};
+            saveData();
+            selectedTime = null;
+            // recarregar interface com data atual
+            const today = new Date().toISOString().split('T')[0];
+            datePicker.value = today;
+            onDateChange();
+            showMessage("🗑️ Todos os dados foram reiniciados. O sistema está limpo.", "success");
+        }
+    }
+
+    // Quando a data é alterada pelo usuário
+    function onDateChange() {
+        selectedDate = datePicker.value;
+        if (!selectedDate) return;
+        selectedTime = null;  // limpa horário selecionado ao trocar data
+        renderTimeSlots();
+        renderAppointmentsByDate();
+    }
+
+    // Inicializar data padrão (hoje + possível futuro, não permitir datas passadas)
+    function initDatePicker() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        datePicker.value = todayStr;
+        datePicker.min = todayStr;  // não permitir datas passadas
+        selectedDate = todayStr;
+        // Carregar dados e renderizar
+        renderTimeSlots();
+        renderAppointmentsByDate();
+    }
+    
+    // evento para atualizar ao mudar data manual
+    datePicker.addEventListener('change', () => {
+        onDateChange();
+    });
+    refreshBtn.addEventListener('click', () => {
+        if(selectedDate) {
+            renderTimeSlots();
+            renderAppointmentsByDate();
+            showMessage("🔄 Grade atualizada!", "success");
+        } else {
+            initDatePicker();
+        }
+    });
+    
+    scheduleBtn.addEventListener('click', scheduleAppointment);
+    clearAllBtn.addEventListener('click', resetAllData);
+    
+    // escape HTML básico
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    // Carregar dados iniciais
+    loadData();
+    initDatePicker();
+</script>
+</body>
+</html>
